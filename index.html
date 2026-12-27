@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI36</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--white:#fff;--ivory:#fdfbf5;--ink:#2a2418;--gold:#b8912f;--deep:#80621a;--line:#e8d9ae}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--white);color:var(--ink);font:300 16px/1.65 Jost,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{height:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:3px double var(--gold)}
+h1{font:400 28px Marcellus,serif;letter-spacing:.12em;color:var(--deep)}
+header small{display:block;font-size:12px;color:var(--gold)}
+button{font:400 14px Jost,system-ui,sans-serif;cursor:pointer;border:1px solid var(--gold);background:var(--white);color:var(--deep);border-radius:30px;padding:8px 16px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+main{flex:1;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:16px}
+.hero{text-align:center;margin:auto}
+.seal{width:128px;height:128px;border-radius:50%;margin:0 auto 20px;display:grid;place-items:center;font:400 44px Marcellus,serif;color:var(--deep);border:1px solid var(--gold);box-shadow:0 0 0 7px var(--white),0 0 0 8px var(--line),0 18px 50px #b8912f33}
+.hero h2{font:400 26px Marcellus,serif;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.msg{max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere}
+.you{align-self:flex-end;background:linear-gradient(135deg,#a98425,#80621a);color:#fff;padding:10px 16px;border-radius:18px 18px 2px 18px}
+.ai{align-self:flex-start;background:var(--ivory);border-left:2px solid var(--gold);padding:12px 16px}
+form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+input{flex:1;min-width:0;font:300 16px Jost,system-ui,sans-serif;padding:12px 18px;border:1px solid var(--line);border-radius:30px;background:var(--ivory);color:var(--ink)}
+.send{background:var(--deep);color:#fff;border-color:var(--deep)}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><h1>AI36</h1><small>by AADHAVAN M</small></div>
+  <button id="voice">Voice on</button>
+</header>
+<main id="chat" aria-live="polite">
+  <div class="hero" id="hero">
+    <div class="seal">36</div>
+    <h2>Ask me anything</h2>
+    <div class="chips">
+      <button>Who made you?</button>
+      <button>What is 25 * 36?</button>
+      <button>What is today’s date?</button>
+    </div>
+  </div>
+</main>
+<form id="form">
+  <input id="q" placeholder="Type your question" autocomplete="off" aria-label="Your question">
+  <button type="button" id="mic" aria-label="Speak your question" hidden>🎤</button>
+  <button class="send">Ask</button>
+</form>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let busy = false;
+let voice = true;
+$("voice").onclick = () => {
+  voice = !voice;
+  $("voice").textContent = voice ? "Voice on" : "Voice off";
+  if (!voice) window.speechSynthesis?.cancel();
+};
+function speak(text) {
+  if (!voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.split("\n\nSource:")[0]);
+  u.lang = "en-IN";
+  speechSynthesis.speak(u);
+}
+const prime = () => { if (voice && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance("")); };
+
+function add(text, who) {
+  $("hero")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  $("chat").append(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return d;
+}
+
+function basic(q) {
+  const t = q.toLowerCase().trim();
+  if (/^(hi|hello|hey|vanakkam)\b[!. ]*$/.test(t)) return "Hello! I’m AI36. What would you like to know?";
+  if (/\b(who|yaar)\b.*\b(made|make|created?|built|build|developed?|designed?|owns?|behind)\b.*\b(you|this|ai ?36)\b|\byour (creator|maker|developer|owner)\b|\b(creator|maker|developer|owner) of (this|ai ?36)\b/.test(t)) return "AI36 was made by AADHAVAN M.";
+  if (/your name|who are you/.test(t)) return "I’m AI36, an assistant website by AADHAVAN M.";
+  if (/(today|current).*(date|day)|what day is it/.test(t)) return new Date().toLocaleDateString("en-IN", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  if (/what.*time is it|current time|time now/.test(t)) return new Date().toLocaleTimeString("en-IN");
+  const m = t.replace(/^(what is|what's|calculate|solve)\s*/, "").replace(/[?=]+$/, "")
+    .replace(/×|(?<=\d\s*)x(?=\s*\d)/g, "*").replace(/÷/g, "/").replace(/%\s*of/g, "/100*");
+  if (/^[\d\s.+\-*/()]+$/.test(m) && /\d\s*[+\-*/]/.test(m)) {
+    try { return String(+Function("return " + m)().toFixed(10)); } catch (e) {}
+  }
+  return null;
+}
+
+async function wiki(q) {
+  const topic = q.replace(/^(who|what|where)\s+(is|was|are)\s+(an?\s+|the\s+)?|^tell me about\s+/i, "").replace(/\?+$/, "");
+  const url = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=3&gsrsearch=" + encodeURIComponent(topic);
+  const data = await (await fetch(url)).json();
+  const page = Object.values(data.query?.pages || {})[0];
+  return page?.extract ? page.extract + "\n\nSource: Wikipedia, “" + page.title + "”" : "I couldn’t find that. Try different words.";
+}
+
+async function ask(q) {
+  if (!q || busy) return;
+  busy = true;
+  add(q, "you");
+  const bubble = add("Thinking…", "ai");
+  try {
+    bubble.textContent = basic(q) || await wiki(q);
+  } catch (e) {
+    bubble.textContent = "Couldn’t reach Wikipedia. Check your internet and try again.";
+  }
+  $("chat").scrollTop = $("chat").scrollHeight;
+  speak(bubble.textContent);
+  busy = false;
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if (busy) return;
+  const q = $("q").value.trim();
+  $("q").value = "";
+  prime();
+  ask(q);
+};
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => ask(b.textContent));
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Rec) {
+  const rec = new Rec();
+  rec.lang = "en-IN";
+  rec.onresult = e => ask(e.results[0][0].transcript);
+  rec.onend = () => $("mic").textContent = "🎤";
+  rec.onerror = () => $("q").placeholder = "Mic didn’t work. Please type";
+  $("mic").hidden = false;
+  $("mic").onclick = () => { window.speechSynthesis?.cancel(); prime(); try { rec.start(); $("mic").textContent = "●"; } catch (e) {} };
+}
+</script>
+</body>
+</html>
